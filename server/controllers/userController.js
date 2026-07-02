@@ -215,10 +215,23 @@ const changePassword = async (req, res) => {
 };
 
 
+// @desc    Logout user
+// @route   POST /api/users/logout
+// @access  Private
+
+const logout = async(req, res) => {
+    res.status(200).json({
+        success : true,
+        message : 'Logged out successfully',
+    });
+}
+
+
 module.exports = {
     register,
     login,
     getMe,
     updateMe,
     changePassword,
+    logout,
 };

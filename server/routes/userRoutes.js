@@ -6,6 +6,7 @@ const {
     getMe,
     updateMe,
     changePassword,
+    logout,
 } = require('../controllers/userController');
 const { protect } = require('../middleware/auth');
 
@@ -17,5 +18,5 @@ router.post('/login', login);
 router.get('/me', protect, getMe);
 router.put('/me', protect, updateMe);
 router.put('/change-password',protect,changePassword);
-
+router.post('/logout', protect, logout);
 module.exports = router;

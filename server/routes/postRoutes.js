@@ -10,11 +10,11 @@ const {
 } = require('../controllers/postController');
 const { protect } = require('../middleware/auth');
 
-// Public routes (no authentication required)
+// Public routes
 router.get('/', getPosts);
-router.get('/:slug', getPostById);
+router.get('/:id', getPostById);
 
-// Private routes (authentication required)
+// Private routes
 router.post('/', protect, createPost);
 router.put('/:id', protect, updatePost);
 router.delete('/:id', protect, deletePost);

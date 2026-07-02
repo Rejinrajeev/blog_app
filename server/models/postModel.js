@@ -1,4 +1,3 @@
-// models/Post.js
 const mongoose = require('mongoose');
 
 const postSchema = new mongoose.Schema(
@@ -10,7 +9,6 @@ const postSchema = new mongoose.Schema(
         },
         slug: {
             type: String,
-            required: true,
             unique: true,
             lowercase: true,
             trim: true,
@@ -25,20 +23,18 @@ const postSchema = new mongoose.Schema(
             required: true,
         },
         featuredImage: {
-            type: String, // URL 
+            type: String,
             default: '',
         },
         author: {
             type: mongoose.Schema.Types.ObjectId,
-            ref: 'User', // Reference to User model
+            ref: 'User',
             required: true,
         },
-        categories: [
-            {
-                type: mongoose.Schema.Types.ObjectId,
-                ref: 'Category', // A post can have multiple categories
-            },
-        ],
+        categories: {
+            type: [String],
+            default: [],
+        },
         status: {
             type: String,
             enum: ['draft', 'published', 'archived'],
@@ -55,5 +51,16 @@ const postSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+postSchema.pre('save', function() {
+    if (!this.slug && this.title) {
+        this.slug = this.title
+            .toLowerCase()
+            .replace(/[^a-zA-Z0-9]/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+    }
+    // No next() needed – Mongoose will continue automatically
+});
 
 module.exports = mongoose.model('Post', postSchema);

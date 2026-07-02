@@ -1,63 +1,32 @@
-const Post = require('../models/postModel');
-const Category = require('../models/categoryModel');
-const slugify = require('slugify');
 const mongoose = require('mongoose');
+const Post = require('../models/postModel');
+const paginate = require('../utils/pagination');
 
 // @desc    Create a new post
 // @route   POST /api/posts
-// @access  Private (Authenticated user)
+// @access  Private
 const createPost = async (req, res) => {
     try {
-        const { title, excerpt, content, categories, status, publishDate, featuredImage } = req.body;
+        const { title, slug, excerpt, content, featuredImage, categories, status, publishDate } = req.body;
 
-        // Validate required fields
-        if (!title || !content) {
-            return res.status(400).json({
-                success: false,
-                message: 'Title and content are required',
-            });
-        }
-
-        // Generate slug from title (or use provided slug)
-        let slug = slugify(title, { lower: true, strict: true });
-        // Ensure slug uniqueness (if slug already exists, append a number)
-        const existingPost = await Post.findOne({ slug });
-        if (existingPost) {
-            slug = `${slug}-${Date.now().toString().slice(-4)}`;
-        }
-
-        // If categories are provided, verify they exist 
-        if (categories && categories.length > 0) {
-            const categoryCount = await Category.countDocuments({ _id: { $in: categories } });
-            if (categoryCount !== categories.length) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'One or more categories do not exist',
-                });
-            }
-        }
-
-        // Create post
-        const post = await Post.create({
+        // Ensure author is the logged-in user
+        const postData = {
             title,
             slug,
-            excerpt: excerpt || content.substring(0, 200), // Auto-generate excerpt if not provided
+            excerpt,
             content,
-            author: req.user._id, // From protect middleware
+            featuredImage,
             categories: categories || [],
-            status: status || 'draft',
-            publishDate: status === 'published' ? (publishDate || Date.now()) : null,
-            featuredImage: featuredImage || '',
-        });
+            status,
+            publishDate,
+            author: req.user._id,
+        };
 
-        // Populate author and categories for response
-        const populatedPost = await Post.findById(post._id)
-            .populate('author', 'name email')
-            .populate('categories', 'name slug');
+        const post = await Post.create(postData);
 
         res.status(201).json({
             success: true,
-            post: populatedPost,
+            data: post,
         });
     } catch (error) {
         console.error(error);
@@ -68,73 +37,33 @@ const createPost = async (req, res) => {
     }
 };
 
-// @desc    Get all posts (with filtering and pagination)
+// @desc    Get all posts with pagination & filters
 // @route   GET /api/posts
-// @access  Public 
+// @access  Public
 const getPosts = async (req, res) => {
     try {
-        // Query parameters for filtering
-        const { status, category, author, search, page = 1, limit = 10 } = req.query;
+        const { page, limit, sort, status, category, author } = req.query;
 
-        // Build filter object
+        // Build filter
         const filter = {};
+        if (status) filter.status = status;
+        if (author) filter.author = author;
+        if (category) filter.categories = { $in: [category] };
 
-        // If user is not authenticated, only show published posts
-        if (!req.user) {
-            filter.status = 'published';
-        } else {
-            // If authenticated, allow filtering by status
-            if (status) {
-                filter.status = status;
-            } else {
-                if (!req.query.status) {
-                    filter.status = { $in: ['published', 'draft'] };
-                }
-            }
-        }
+        // Pagination options
+        const options = {
+            page: page || 1,
+            limit: limit || 10,
+            sort: sort ? { [sort]: -1 } : { createdAt: -1 },
+            populate: 'author',
+            select: '-__v',
+        };
 
-        // Filter by category
-        if (category) {
-            filter.categories = category;
-        }
-
-        // Filter by author
-        if (author) {
-            filter.author = author;
-        }
-
-        // Search in title and excerpt
-        if (search) {
-            filter.$or = [
-                { title: { $regex: search, $options: 'i' } },
-                { excerpt: { $regex: search, $options: 'i' } },
-                { content: { $regex: search, $options: 'i' } },
-            ];
-        }
-
-        // If authenticated user is not admin, and they request drafts, only show their own drafts
-        if (req.user && req.user.role !== 'admin' && status === 'draft') {
-            filter.author = req.user._id;
-        }
-
-        // Pagination
-        const skip = (page - 1) * limit;
-        const total = await Post.countDocuments(filter);
-
-        const posts = await Post.find(filter)
-            .populate('author', 'name email')
-            .populate('categories', 'name slug')
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(parseInt(limit));
+        const result = await paginate(Post, filter, options);
 
         res.status(200).json({
             success: true,
-            total,
-            page: parseInt(page),
-            limit: parseInt(limit),
-            totalPages: Math.ceil(total / limit),
-            posts,
+            ...result,
         });
     } catch (error) {
         console.error(error);
@@ -145,19 +74,19 @@ const getPosts = async (req, res) => {
     }
 };
 
-// @desc    Get a single post by slug or ID
-// @route   GET /api/posts/:slug
-// @access  Public (but only published posts, or if author/admin, can see draft)
+// @desc    Get a single post by ID or slug
+// @route   GET /api/posts/:id
+// @access  Public
 const getPostById = async (req, res) => {
     try {
-        const { slug } = req.params;
-
-        // Find by slug or fallback to ID if slug is an ObjectId
+        const { id } = req.params;
         let post;
-        if (mongoose.Types.ObjectId.isValid(slug)) {
-            post = await Post.findById(slug);
+
+        // Try to find by ID, else by slug
+        if (mongoose.Types.ObjectId.isValid(id)) {
+            post = await Post.findById(id).populate('author', 'name email');
         } else {
-            post = await Post.findOne({ slug });
+            post = await Post.findOne({ slug: id }).populate('author', 'name email');
         }
 
         if (!post) {
@@ -167,26 +96,13 @@ const getPostById = async (req, res) => {
             });
         }
 
-        // Check visibility: if status is draft, only author or admin can view
-        if (post.status === 'draft') {
-            if (!req.user || (req.user._id.toString() !== post.author.toString() && req.user.role !== 'admin')) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'You do not have permission to view this post',
-                });
-            }
-        }
-
         // Increment views (optional)
-        // post.views += 1;
-        // await post.save({ validateBeforeSave: false });
-
-        await post.populate('author', 'name email');
-        await post.populate('categories', 'name slug');
+        post.views += 1;
+        await post.save();
 
         res.status(200).json({
             success: true,
-            post,
+            data: post,
         });
     } catch (error) {
         console.error(error);
@@ -199,14 +115,13 @@ const getPostById = async (req, res) => {
 
 // @desc    Update a post
 // @route   PUT /api/posts/:id
-// @access  Private (Author or Admin)
+// @access  Private (only author or admin)
 const updatePost = async (req, res) => {
     try {
         const { id } = req.params;
-        const { title, excerpt, content, categories, status, publishDate, featuredImage } = req.body;
+        const { title, slug, excerpt, content, featuredImage, categories, status, publishDate } = req.body;
 
-        // Find the post
-        const post = await Post.findById(id);
+        let post = await Post.findById(id);
         if (!post) {
             return res.status(404).json({
                 success: false,
@@ -214,59 +129,29 @@ const updatePost = async (req, res) => {
             });
         }
 
-        // Authorization: only author or admin can update
+        // Check authorization: only author or admin can update
         if (post.author.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
             return res.status(403).json({
                 success: false,
-                message: 'You are not authorized to update this post',
+                message: 'Not authorized to update this post',
             });
         }
 
         // Update fields
-        if (title) {
-            post.title = title;
-            // Regenerate slug if title changes
-            let newSlug = slugify(title, { lower: true, strict: true });
-            // Check uniqueness (exclude current post)
-            const existingPost = await Post.findOne({ slug: newSlug, _id: { $ne: id } });
-            if (existingPost) {
-                newSlug = `${newSlug}-${Date.now().toString().slice(-4)}`;
-            }
-            post.slug = newSlug;
-        }
-
-        if (excerpt !== undefined) post.excerpt = excerpt;
-        if (content) post.content = content;
-        if (categories) {
-            // Verify categories exist
-            const categoryCount = await Category.countDocuments({ _id: { $in: categories } });
-            if (categoryCount !== categories.length) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'One or more categories do not exist',
-                });
-            }
-            post.categories = categories;
-        }
-        if (status) {
-            post.status = status;
-            if (status === 'published') {
-                post.publishDate = publishDate || Date.now();
-            } else {
-                post.publishDate = null;
-            }
-        }
-        if (featuredImage !== undefined) post.featuredImage = featuredImage;
+        post.title = title || post.title;
+        post.slug = slug || post.slug;
+        post.excerpt = excerpt || post.excerpt;
+        post.content = content || post.content;
+        post.featuredImage = featuredImage || post.featuredImage;
+        post.categories = categories || post.categories;
+        post.status = status || post.status;
+        post.publishDate = publishDate || post.publishDate;
 
         await post.save();
 
-        // Populate for response
-        await post.populate('author', 'name email');
-        await post.populate('categories', 'name slug');
-
         res.status(200).json({
             success: true,
-            post,
+            data: post,
         });
     } catch (error) {
         console.error(error);
@@ -279,7 +164,7 @@ const updatePost = async (req, res) => {
 
 // @desc    Delete a post
 // @route   DELETE /api/posts/:id
-// @access  Private (Author or Admin)
+// @access  Private (only author or admin)
 const deletePost = async (req, res) => {
     try {
         const { id } = req.params;
@@ -292,18 +177,15 @@ const deletePost = async (req, res) => {
             });
         }
 
-        // Authorization
+        // Check authorization
         if (post.author.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
             return res.status(403).json({
                 success: false,
-                message: 'You are not authorized to delete this post',
+                message: 'Not authorized to delete this post',
             });
         }
 
         await post.deleteOne();
-
-        // Optionally delete associated likes and comments (cascade)
-        // await Interaction.deleteMany({ post: id });
 
         res.status(200).json({
             success: true,
