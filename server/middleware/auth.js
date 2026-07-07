@@ -46,14 +46,15 @@ const protect = async (req, res, next) => {
     }
 };
 
-// Optional: Restrict to admin only
+// Role Checking
+
 const admin = (req, res, next) => {
     if (req.user && req.user.role === 'admin') {
         next();
     } else {
         res.status(403).json({
             success: false,
-            message: 'Access denied. Admin only.',
+            message: 'Access denied. Admin privileges required.',
         });
     }
 };

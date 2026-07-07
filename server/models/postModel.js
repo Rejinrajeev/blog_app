@@ -7,24 +7,13 @@ const postSchema = new mongoose.Schema(
             required: true,
             trim: true,
         },
-        slug: {
-            type: String,
-            unique: true,
-            lowercase: true,
-            trim: true,
-        },
-        excerpt: {
-            type: String,
-            required: true,
-            maxlength: 200,
-        },
         content: {
             type: String,
             required: true,
         },
         featuredImage: {
             type: String,
-            default: '',
+            default: '', // Will store URL after multer upload
         },
         author: {
             type: mongoose.Schema.Types.ObjectId,
@@ -33,7 +22,7 @@ const postSchema = new mongoose.Schema(
         },
         categories: {
             type: [String],
-            default: [],
+            default: [], 
         },
         status: {
             type: String,
@@ -51,16 +40,5 @@ const postSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
-
-postSchema.pre('save', function() {
-    if (!this.slug && this.title) {
-        this.slug = this.title
-            .toLowerCase()
-            .replace(/[^a-zA-Z0-9]/g, '-')
-            .replace(/-+/g, '-')
-            .replace(/^-|-$/g, '');
-    }
-    // No next() needed – Mongoose will continue automatically
-});
 
 module.exports = mongoose.model('Post', postSchema);

@@ -4,6 +4,9 @@ const dotenv = require("dotenv");
 const connectDB = require("./config/db");
 const userRoutes = require('./routes/userRoutes');
 const postRoutes = require('./routes/postRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const path = require('path');
+const uploadRoutes = require('./routes/uploadRoutes');
 const PORT = process.env.PORT || 3000;
 dotenv.config();
 
@@ -19,7 +22,9 @@ app.get("/", (req, res) => {
 
 app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);
-
+app.use('/admin', adminRoutes);
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
+app.use('/api/upload', uploadRoutes);
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

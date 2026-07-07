@@ -7,15 +7,12 @@ const paginate = require('../utils/pagination');
 // @access  Private
 const createPost = async (req, res) => {
     try {
-        const { title, slug, excerpt, content, featuredImage, categories, status, publishDate } = req.body;
+        const { title, content, featuredImage, categories, status, publishDate } = req.body;
 
-        // Ensure author is the logged-in user
         const postData = {
             title,
-            slug,
-            excerpt,
             content,
-            featuredImage,
+            featuredImage: featuredImage || '',
             categories: categories || [],
             status,
             publishDate,
@@ -44,13 +41,11 @@ const getPosts = async (req, res) => {
     try {
         const { page, limit, sort, status, category, author } = req.query;
 
-        // Build filter
         const filter = {};
         if (status) filter.status = status;
         if (author) filter.author = author;
         if (category) filter.categories = { $in: [category] };
 
-        // Pagination options
         const options = {
             page: page || 1,
             limit: limit || 10,
@@ -74,21 +69,14 @@ const getPosts = async (req, res) => {
     }
 };
 
-// @desc    Get a single post by ID or slug
+// @desc    Get a single post by ID
 // @route   GET /api/posts/:id
 // @access  Public
 const getPostById = async (req, res) => {
     try {
         const { id } = req.params;
-        let post;
 
-        // Try to find by ID, else by slug
-        if (mongoose.Types.ObjectId.isValid(id)) {
-            post = await Post.findById(id).populate('author', 'name email');
-        } else {
-            post = await Post.findOne({ slug: id }).populate('author', 'name email');
-        }
-
+        const post = await Post.findById(id).populate('author', 'name email');
         if (!post) {
             return res.status(404).json({
                 success: false,
@@ -96,7 +84,7 @@ const getPostById = async (req, res) => {
             });
         }
 
-        // Increment views (optional)
+        // Increment views
         post.views += 1;
         await post.save();
 
@@ -119,7 +107,7 @@ const getPostById = async (req, res) => {
 const updatePost = async (req, res) => {
     try {
         const { id } = req.params;
-        const { title, slug, excerpt, content, featuredImage, categories, status, publishDate } = req.body;
+        const { title, content, featuredImage, categories, status, publishDate } = req.body;
 
         let post = await Post.findById(id);
         if (!post) {
@@ -129,7 +117,7 @@ const updatePost = async (req, res) => {
             });
         }
 
-        // Check authorization: only author or admin can update
+        // Authorization: only author or admin
         if (post.author.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
             return res.status(403).json({
                 success: false,
@@ -139,8 +127,6 @@ const updatePost = async (req, res) => {
 
         // Update fields
         post.title = title || post.title;
-        post.slug = slug || post.slug;
-        post.excerpt = excerpt || post.excerpt;
         post.content = content || post.content;
         post.featuredImage = featuredImage || post.featuredImage;
         post.categories = categories || post.categories;
@@ -177,7 +163,7 @@ const deletePost = async (req, res) => {
             });
         }
 
-        // Check authorization
+        // Authorization
         if (post.author.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
             return res.status(403).json({
                 success: false,
