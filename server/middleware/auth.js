@@ -10,6 +10,11 @@ const protect = async (req, res, next) => {
             token = req.headers.authorization.split(' ')[1];
         }
 
+        // Fallback: check cookie (for browser sessions)
+        if (!token && req.cookies && req.cookies.token) {
+            token = req.cookies.token;
+        }
+
         if (!token) {
             return res.status(401).json({
                 success: false,

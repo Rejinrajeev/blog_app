@@ -1,0 +1,5 @@
+footer {
+  position: fixed;   /* keeps it fixed */
+  bottom: 0;         /* sticks to bottom */
+  width: 100%;       /* spans full width */
+}

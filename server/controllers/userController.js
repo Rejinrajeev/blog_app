@@ -1,6 +1,7 @@
 const User = require('../models/userModel');
 const { generateToken } = require('../utils/jwt');
 
+
 // @desc    Register a new user
 // @route   POST /api/users/register
 // @access  Public
@@ -234,4 +235,5 @@ module.exports = {
     updateMe,
     changePassword,
     logout,
+    
 };
