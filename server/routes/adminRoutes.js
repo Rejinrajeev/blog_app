@@ -12,6 +12,9 @@ const {
 const { protect, admin } = require('../middleware/auth');
 
 
+// Public Admin login route
+router.post('/login', adminLogin);
+
 // All routes below require authentication AND admin role
 router.use(protect, admin);
 

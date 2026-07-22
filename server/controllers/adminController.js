@@ -258,6 +258,58 @@ const deletePostByAdmin = async (req, res) => {
     }
 };
 
+// @desc    Admin login
+// @route   POST /admin/login
+// @access  Public
+const adminLogin = async (req, res) => {
+    try {
+        const { username, email, password } = req.body;
+        const lookup = email || username;
+
+        if (!lookup || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide username/email and password',
+            });
+        }
+
+        const user = await User.findOne({ $or: [{ email: lookup }, { name: lookup }] }).select('+password');
+        if (!user || (user.role !== 'admin' && user.role !== 'superadmin')) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid credentials or unauthorized access',
+            });
+        }
+
+        const isPasswordMatch = await user.comparePassword(password);
+        if (!isPasswordMatch) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid credentials',
+            });
+        }
+
+        const token = generateToken(user._id);
+
+        res.status(200).json({
+            success: true,
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+            }
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error',
+        });
+    }
+};
+
 module.exports = {
     getAllUsers,
     updateUserByAdmin,
@@ -265,4 +317,5 @@ module.exports = {
     getAllPostsAdmin,
     updatePostByAdmin,
     deletePostByAdmin,
+    adminLogin,
 };

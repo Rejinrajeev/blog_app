@@ -1,0 +1,207 @@
+<%- include("../partials/_header") %>
+
+<!-- Quill.js Rich Text Editor CSS -->
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" />
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="mb-4">
+                <a href="/dashboard" class="text-decoration-none text-muted fs-7">
+                    <i class="fa-solid fa-arrow-left me-2"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="p-4 border border-1 border-secondary-subtle rounded bg-white">
+                <h3 class="mb-4 font-serif fs-4">Edit Article</h3>
+                
+                <form id="postForm" action="/posts/<%= post._id %>/edit" method="POST">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label for="postTitle" class="form-label">Title</label>
+                                <input type="text" id="postTitle" name="title" class="form-control" value="<%= post.title %>" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="postExcerpt" class="form-label">Excerpt / Short Preview</label>
+                                <input type="text" id="postExcerpt" name="excerpt" class="form-control" value="<%= post.excerpt %>" placeholder="Write a short summary...">
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="postStatus" class="form-label">Publish Status</label>
+                                    <select id="postStatus" name="status" class="form-select">
+                                        <option value="draft" <%= post.status === 'draft' ? 'selected' : '' %>>Draft</option>
+                                        <option value="published" <%= post.status === 'published' ? 'selected' : '' %>>Published</option>
+                                        <option value="archived" <%= post.status === 'archived' ? 'selected' : '' %>>Archived</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="postCategories" class="form-label">Categories (comma-separated)</label>
+                                    <input type="text" id="postCategories" name="categories" class="form-control" value="<%= post.categories.join(', ') %>" placeholder="Technology, Programming, Lifestyle...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Uploader -->
+                        <div class="col-md-4">
+                            <label class="form-label">Featured Image</label>
+                            <input type="hidden" id="postFeaturedImage" name="featuredImage" value="<%= post.featuredImage %>">
+                            
+                            <% if (post.featuredImage) { %>
+                                <div class="upload-dropzone" id="image-dropzone" style="display: none; cursor: pointer;">
+                                    <i class="fa-regular fa-image fs-2 text-muted mb-2"></i>
+                                    <p class="mb-0 fs-7 text-muted">Click to upload image</p>
+                                    <input type="file" id="image-file-input" style="display: none;" accept="image/*">
+                                </div>
+                                <div id="image-preview-wrapper" class="text-center mt-3 position-relative">
+                                    <img id="image-preview" src="<%= post.featuredImage %>" class="upload-preview" alt="Preview">
+                                    <button type="button" class="btn btn-outline-danger btn-sm mt-2 d-block mx-auto" id="btn-remove-image">
+                                        Remove
+                                    </button>
+                                </div>
+                            <% } else { %>
+                                <div class="upload-dropzone" id="image-dropzone" style="cursor: pointer;">
+                                    <i class="fa-regular fa-image fs-2 text-muted mb-2"></i>
+                                    <p class="mb-0 fs-7 text-muted">Click to upload image</p>
+                                    <input type="file" id="image-file-input" style="display: none;" accept="image/*">
+                                </div>
+                                <div id="image-preview-wrapper" style="display: none;" class="text-center mt-3 position-relative">
+                                    <img id="image-preview" src="" class="upload-preview" alt="Preview">
+                                    <button type="button" class="btn btn-outline-danger btn-sm mt-2 d-block mx-auto" id="btn-remove-image">
+                                        Remove
+                                    </button>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <!-- Quill Editor -->
+                    <div class="mb-4">
+                        <label class="form-label">Content</label>
+                        <input type="hidden" id="hidden-content" name="content" value="<%= post.content %>" required>
+                        <div id="editor-container" style="min-height: 350px;">
+                            <%- post.content %>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-premium btn-sm py-1 px-4">
+                            Save Changes
+                        </button>
+                        <a href="/dashboard" class="btn btn-outline-dark btn-sm py-1 px-4">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quill.js Editor library -->
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+
+<!-- Simplified Edit Post script -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        let quill;
+        // Initialize Quill
+        if (document.getElementById('editor-container')) {
+            quill = new Quill('#editor-container', {
+                theme: 'snow',
+                placeholder: 'Draft your story content here...',
+                modules: {
+                    toolbar: [
+                        [{ 'header': [1, 2, 3, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        ['blockquote', 'code-block'],
+                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                        ['link', 'clean']
+                    ]
+                }
+            });
+        }
+
+        // Sync Quill editor content to hidden input right before submit
+        const postForm = document.getElementById('postForm');
+        if (postForm) {
+            postForm.addEventListener('submit', (e) => {
+                const contentInput = document.getElementById('hidden-content');
+                if (quill && contentInput) {
+                    contentInput.value = quill.root.innerHTML;
+                }
+            });
+        }
+
+        // Client-side image upload logic (handles uploading file and returning preview url)
+        const dropzone = document.getElementById('image-dropzone');
+        const fileInput = document.getElementById('image-file-input');
+        const hiddenImgInput = document.getElementById('postFeaturedImage');
+        const previewWrapper = document.getElementById('image-preview-wrapper');
+        const previewImg = document.getElementById('image-preview');
+        const btnRemove = document.getElementById('btn-remove-image');
+
+        if (dropzone && fileInput) {
+            dropzone.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', async () => {
+                const file = fileInput.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('image', file);
+
+                dropzone.innerHTML = `<i class="fa-solid fa-spinner fa-spin fs-3 text-muted mb-2"></i><p class="mb-0 fs-7 text-muted">Uploading...</p>`;
+
+                try {
+                    const token = localStorage.getItem('token');
+                    const response = await fetch('/api/upload', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: formData
+                    });
+                    const data = await response.json();
+
+                    if (response.ok && data.url) {
+                        hiddenImgInput.value = data.url;
+                        previewImg.src = data.url;
+                        previewWrapper.style.display = 'block';
+                        dropzone.style.display = 'none';
+                    } else {
+                        alert(data.message || 'Image upload failed.');
+                        resetDropzone();
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Network error uploading image.');
+                    resetDropzone();
+                }
+            });
+        }
+
+        if (btnRemove) {
+            btnRemove.addEventListener('click', () => {
+                resetDropzone();
+            });
+        }
+
+        function resetDropzone() {
+            if (hiddenImgInput) hiddenImgInput.value = '';
+            if (fileInput) fileInput.value = '';
+            if (previewWrapper) previewWrapper.style.display = 'none';
+            if (dropzone) {
+                dropzone.style.display = 'flex';
+                dropzone.innerHTML = `
+                    <i class="fa-regular fa-image fs-2 text-muted mb-2"></i>
+                    <p class="mb-0 fs-7 text-muted">Click to upload image</p>
+                `;
+            }
+        }
+    });
+</script>
+
+<%- include("../partials/_footer") %>

@@ -20,6 +20,7 @@ router.post('/', protect, upload.single('image'), (req, res) => {
 
         res.status(200).json({
             success: true,
+            url: imageUrl,
             data: {
                 filename: req.file.filename,
                 path: imageUrl,

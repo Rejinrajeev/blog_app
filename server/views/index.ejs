@@ -1,32 +1,143 @@
-<%- include("partials/header") %>
-<div class="container">
-<h1 class="mb-4">Latest Blogs</h1>
-  <div class="row">
-    <% posts.forEach(post => { %>
-      <div class="col-md-6 mb-3">
-        <div class="card mb-3" style="max-width: 540px;">
-          <div class="row g-0">
-            <div class="col-md-4">
-              <img src="<%= post.featuredImage || 'https://via.placeholder.com/150' %>" 
-                   class="img-fluid rounded-start" alt="Post image">
+<%- include("partials/_header") %>
+
+<div class="container my-5">
+    <!-- Hero Header -->
+    <div class="hero-section">
+        <h1 class="display-5 mb-2 font-serif">Simple Blog App</h1>
+        <p class="hero-subtitle">A clean and minimal space for writing, reading, and sharing ideas.</p>
+    </div>
+
+    <!-- Category Filter & Search Bar -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-8 text-center">
+            <div class="category-pills" id="home-category-filters">
+                <span class="category-pill active" data-category="all">All Stories</span>
+                <span class="category-pill" data-category="technology">Technology</span>
+                <span class="category-pill" data-category="design">Design</span>
+                <span class="category-pill" data-category="programming">Programming</span>
+                <span class="category-pill" data-category="lifestyle">Lifestyle</span>
             </div>
-            <div class="col-md-8">
-              <div class="card-body">
-                <h5 class="card-title"><%= post.title %></h5>
-                <p class="card-text"><%= post.excerpt || post.content.substring(0,100) %>...</p>
-                <p class="card-text">
-                  <small class="text-body-secondary">
-                    By <%= post.author?.name || 'Unknown' %> | 
-                    <%= new Date(post.createdAt).toLocaleDateString() %>
-                  </small>
-                </p>
-                <a href="/posts/<%= post._id %>" class="btn btn-primary btn-sm">Read More</a>
-              </div>
-            </div>
-          </div>
         </div>
-      </div>
-    <% }) %>
-  </div>
+    </div>
+
+    <div class="row mb-5 justify-content-center">
+        <div class="col-md-6">
+            <div class="input-group p-1 border border-1 border-secondary-subtle" style="border-radius: var(--radius-sm);">
+                <span class="input-group-text bg-transparent border-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" id="blog-search-input" class="form-control bg-transparent border-0 text-dark shadow-none py-1" placeholder="Search articles by title or content...">
+            </div>
+        </div>
+    </div>
+
+    <!-- Blog Posts Grid -->
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="blogs-grid">
+        <% if (posts && posts.length > 0) { %>
+            <% posts.forEach(post => { %>
+                <div class="col blog-post-item" data-title="<%= post.title.toLowerCase() %>" data-content="<%= post.content.toLowerCase() %>" data-categories="<%= post.categories.join(',').toLowerCase() %>">
+                    <article class="blog-card">
+                        <div class="blog-card-img-wrapper">
+                            <img src="<%= post.featuredImage || 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60' %>" 
+                                 class="blog-card-img" alt="<%= post.title %>" onerror="this.src='https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&auto=format&fit=crop&q=60'">
+                            <div class="blog-card-overlay">
+                                <% if (post.categories && post.categories.length > 0) { %>
+                                    <% post.categories.forEach(cat => { %>
+                                        <span class="badge-premium"><%= cat %></span>
+                                    <% }) %>
+                                <% } else { %>
+                                    <span class="badge-premium">General</span>
+                                <% } %>
+                            </div>
+                        </div>
+                        <div class="blog-card-body">
+                            <h2 class="blog-card-title">
+                                <a href="/posts/<%= post._id %>"><%= post.title %></a>
+                            </h2>
+                            <p class="blog-card-excerpt">
+                                <%= post.content.replace(/<[^>]*>/g, '').substring(0, 120) %>...
+                            </p>
+                            <div class="blog-card-meta">
+                                <span class="blog-card-author">
+                                    <%= post.author?.name || 'Anonymous' %>
+                                </span>
+                                <div>
+                                    <span class="me-2"><i class="fa-regular fa-eye me-1"></i> <%= post.views || 0 %></span>
+                                    <span><%= new Date(post.createdAt).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) %></span>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            <% }) %>
+        <% } else { %>
+            <div class="col-12 text-center py-5">
+                <div class="p-5 border border-1 border-secondary-subtle rounded">
+                    <i class="fa-solid fa-folder-open display-4 text-muted mb-3"></i>
+                    <h3>No Posts Found</h3>
+                    <p class="text-muted">It seems there are no published posts yet.</p>
+                </div>
+            </div>
+        <% } %>
+    </div>
+
+    <!-- Pagination Controls -->
+    <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
+        <nav aria-label="Blog pagination" class="my-5">
+            <ul class="pagination justify-content-center">
+                <li class="page-item <%= currentPage === 1 ? 'disabled' : '' %>">
+                    <a class="page-link border-secondary-subtle text-dark" href="/?page=<%= currentPage - 1 %>" tabindex="-1">Previous</a>
+                </li>
+                <% for (let i = 1; i <= totalPages; i++) { %>
+                    <li class="page-item <%= currentPage === i ? 'active' : '' %>">
+                        <a class="page-link border-secondary-subtle <%= currentPage === i ? 'bg-dark text-white border-dark' : 'text-dark' %>" href="/?page=<%= i %>"><%= i %></a>
+                    </li>
+                <% } %>
+                <li class="page-item <%= currentPage === totalPages ? 'disabled' : '' %>">
+                    <a class="page-link border-secondary-subtle text-dark" href="/?page=<%= currentPage + 1 %>">Next</a>
+                </li>
+            </ul>
+        </nav>
+    <% } %>
 </div>
-<%- include("partials/footer") %>
+
+<script>
+    // Simple client-side search and category filtering
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('blog-search-input');
+        const categoryPills = document.querySelectorAll('#home-category-filters .category-pill');
+        const postItems = document.querySelectorAll('.blog-post-item');
+
+        const filterPosts = () => {
+            const query = searchInput.value.toLowerCase().trim();
+            const activeCategory = document.querySelector('#home-category-filters .category-pill.active').dataset.category.toLowerCase();
+
+            postItems.forEach(item => {
+                const title = item.dataset.title;
+                const content = item.dataset.content;
+                const categories = item.dataset.categories;
+
+                const matchesSearch = title.includes(query) || content.includes(query);
+                const matchesCategory = activeCategory === 'all' || categories.includes(activeCategory);
+
+                if (matchesSearch && matchesCategory) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        };
+
+        if (searchInput) {
+            searchInput.addEventListener('input', filterPosts);
+        }
+
+        categoryPills.forEach(pill => {
+            pill.addEventListener('click', (e) => {
+                categoryPills.forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                filterPosts();
+            });
+        });
+    });
+</script>
+
+<%- include("partials/_footer") %>

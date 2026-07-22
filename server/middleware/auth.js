@@ -7,7 +7,10 @@ const protect = async (req, res, next) => {
 
         // Check if token exists in Authorization header
         if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-            token = req.headers.authorization.split(' ')[1];
+            const rawToken = req.headers.authorization.split(' ')[1];
+            if (rawToken && rawToken !== 'null' && rawToken !== 'undefined') {
+                token = rawToken;
+            }
         }
 
         // Fallback: check cookie (for browser sessions)

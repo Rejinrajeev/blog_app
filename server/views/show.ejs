@@ -1,0 +1,110 @@
+<%- include("partials/_header") %>
+
+<!-- Post Detail Header -->
+<header class="post-detail-header">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center text-md-start">
+                <!-- Back Link -->
+                <a href="/" class="btn btn-premium-outline btn-sm mb-4 py-1 px-3">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back to all posts
+                </a>
+
+                <div class="mb-2">
+                    <% if (post.categories && post.categories.length > 0) { %>
+                        <% post.categories.forEach(cat => { %>
+                            <span class="badge-premium me-1"><%= cat %></span>
+                        <% }) %>
+                    <% } else { %>
+                        <span class="badge-premium">General</span>
+                    <% } %>
+                </div>
+                <h1 class="display-5 fw-bold mb-3 text-dark"><%= post.title %></h1>
+                
+                <div class="post-meta-strip justify-content-center justify-content-md-start">
+                    <div class="post-meta-item">
+                        <i class="fa-regular fa-user text-muted"></i>
+                        <span>By <strong><%= post.author?.name || 'Anonymous' %></strong></span>
+                    </div>
+                    <div class="post-meta-item">
+                        <i class="fa-regular fa-calendar-days text-muted"></i>
+                        <span><%= new Date(post.createdAt).toLocaleDateString(undefined, {year: 'numeric', month: 'long', day: 'numeric'}) %></span>
+                    </div>
+                    <div class="post-meta-item">
+                        <i class="fa-regular fa-eye text-muted"></i>
+                        <span><%= post.views || 0 %> Views</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Post Content Section -->
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Featured Image Box -->
+            <% if (post.featuredImage) { %>
+                <div class="post-featured-image-box">
+                    <img src="<%= post.featuredImage %>" alt="<%= post.title %>">
+                </div>
+            <% } %>
+
+            <article class="post-content mb-5">
+                <%- post.content %>
+            </article>
+
+            <!-- Interaction Bar (Likes) -->
+            <div class="interaction-bar">
+                <button id="like-btn" class="like-button" data-id="<%= post._id %>">
+                    <i class="fa-regular fa-heart"></i>
+                    <span id="like-count">0</span> Likes
+                </button>
+                <div class="text-muted ms-auto">
+                    Share:
+                    <a href="#" class="text-muted ms-2" onclick="navigator.clipboard.writeText(window.location.href); alert('Link copied to clipboard!'); return false;"><i class="fa-regular fa-share-from-square"></i> Copy Link</a>
+                </div>
+            </div>
+
+            <!-- Comments Section -->
+            <section class="comments-container">
+                <h3 class="mb-4 font-serif">Discussion (<span id="total-comments-count">0</span>)</h3>
+                
+                <!-- Comment submission form -->
+                <div class="p-4 mb-4 border border-1 border-secondary-subtle rounded bg-light">
+                    <div id="comment-auth-wrapper" style="display: none;">
+                        <form id="comment-form">
+                            <div class="mb-3">
+                                <label for="comment-text" class="form-label">Join the discussion</label>
+                                <textarea id="comment-text" class="form-control" rows="3" placeholder="Write a comment..." required maxlength="500"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-premium btn-sm">
+                                Submit Comment
+                            </button>
+                        </form>
+                    </div>
+                    <div id="comment-guest-wrapper" class="text-center py-2">
+                        <p class="text-muted mb-3">You must be signed in to comment.</p>
+                        <button class="btn btn-premium btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#loginModal">
+                            Sign In to Comment
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Comments list -->
+                <div id="comments-list" class="py-2">
+                    <div class="text-center text-muted py-4">
+                        <i class="fa-solid fa-circle-notch fa-spin fs-5 mb-2"></i>
+                        <p>Loading comments...</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<!-- Page specific post details javascript -->
+<script src="/js/postDetail.js"></script>
+
+<%- include("partials/_footer") %>

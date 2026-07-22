@@ -1,0 +1,357 @@
+<%- include("../partials/_header") %>
+
+<!-- Quill.js Rich Text Editor CSS -->
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" />
+
+<div class="container my-5">
+    <!-- Header -->
+    <div class="row align-items-center mb-5">
+        <div class="col-md-8">
+            <h1 class="font-serif display-6 mb-1">Workspace</h1>
+            <p class="text-muted">Compose articles, update settings, and administer the platform.</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <!-- Navigates directly to the Compose tab -->
+            <button class="btn btn-premium btn-sm" onclick="document.getElementById('create-tab').click();">
+                New Article
+            </button>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards (populated server-side) -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number"><%= stats.totalPosts %></div>
+                <div class="stats-label">My Articles</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number"><%= stats.publishedPosts %></div>
+                <div class="stats-label">Published</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number"><%= stats.drafts %></div>
+                <div class="stats-label">Drafts</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <div class="stats-number"><%= stats.totalViews %></div>
+                <div class="stats-label">Views</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workspace Tabs -->
+    <ul class="nav dashboard-nav-tabs mb-4" id="dashboardTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link dashboard-nav-link active" id="articles-tab" data-bs-toggle="tab" data-bs-target="#articles" type="button" role="tab">
+                My Articles
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link dashboard-nav-link" id="create-tab" data-bs-toggle="tab" data-bs-target="#create" type="button" role="tab">
+                Compose
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link dashboard-nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button" role="tab">
+                Settings
+            </button>
+        </li>
+        <% if (user.role === 'admin' || user.role === 'superadmin') { %>
+            <li class="nav-item">
+                <a class="nav-link dashboard-nav-link" href="/admin">
+                    Admin Dashboard
+                </a>
+            </li>
+        <% } %>
+    </ul>
+
+    <!-- Tabs Content -->
+    <div class="tab-content" id="dashboardTabsContent">
+        <!-- 1. My Articles Tab -->
+        <div class="tab-pane fade show active" id="articles" role="tabpanel">
+            <div class="p-4 border border-1 border-secondary-subtle rounded bg-white">
+                <h3 class="mb-4 font-serif fs-4">Articles Manager</h3>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Title</th>
+                                <th>Categories</th>
+                                <th>Status</th>
+                                <th>Views</th>
+                                <th>Date</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-posts-table-body">
+                            <% if (posts && posts.length > 0) { %>
+                                <% posts.forEach(post => { %>
+                                    <tr>
+                                        <td>
+                                            <img src="<%= post.featuredImage || 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=120&auto=format&fit=crop&q=60' %>" 
+                                                 style="width: 70px; height: 40px; object-fit: cover; border-radius: var(--radius-sm);" 
+                                                 alt="Post Image"
+                                                 onerror="this.src='https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=120&auto=format&fit=crop&q=60'">
+                                        </td>
+                                        <td>
+                                            <a href="/posts/<%= post._id %>" target="_blank" class="fw-semibold text-dark hover-underline">
+                                                <%= post.title %>
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <%= post.categories.join(', ') || 'None' %>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-<%= post.status === 'published' ? 'success' : (post.status === 'draft' ? 'warning' : 'secondary') %>-subtle text-<%= post.status === 'published' ? 'success' : (post.status === 'draft' ? 'warning' : 'secondary') %> border border-1">
+                                                <%= post.status %>
+                                            </span>
+                                        </td>
+                                        <td><i class="fa-regular fa-eye me-1"></i> <%= post.views || 0 %></td>
+                                        <td><%= new Date(post.createdAt).toLocaleDateString() %></td>
+                                        <td class="text-end">
+                                            <a href="/posts/<%= post._id %>/edit" class="btn btn-outline-dark btn-sm py-1 px-2 me-1">
+                                                Edit
+                                            </a>
+                                            <form action="/posts/<%= post._id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this article?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        You haven't written any articles yet.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Write Article Tab -->
+        <div class="tab-pane fade" id="create" role="tabpanel">
+            <div class="p-4 border border-1 border-secondary-subtle rounded bg-white">
+                <h3 class="mb-4 font-serif fs-4">Compose New Article</h3>
+                
+                <form id="postForm" action="/posts" method="POST">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label for="postTitle" class="form-label">Title</label>
+                                <input type="text" id="postTitle" name="title" class="form-control" placeholder="Enter title..." required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="postExcerpt" class="form-label">Excerpt / Short Preview</label>
+                                <input type="text" id="postExcerpt" name="excerpt" class="form-control" placeholder="Write a short summary...">
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="postStatus" class="form-label">Publish Status</label>
+                                    <select id="postStatus" name="status" class="form-select">
+                                        <option value="draft" selected>Draft</option>
+                                        <option value="published">Published</option>
+                                        <option value="archived">Archived</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="postCategories" class="form-label">Categories (comma-separated)</label>
+                                    <input type="text" id="postCategories" name="categories" class="form-control" placeholder="Technology, Programming, Lifestyle...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Uploader -->
+                        <div class="col-md-4">
+                            <label class="form-label">Featured Image</label>
+                            <input type="hidden" id="postFeaturedImage" name="featuredImage" value="">
+                            <div class="upload-dropzone" id="image-dropzone" style="cursor: pointer;">
+                                <i class="fa-regular fa-image fs-2 text-muted mb-2"></i>
+                                <p class="mb-0 fs-7 text-muted">Click to upload image</p>
+                                <input type="file" id="image-file-input" style="display: none;" accept="image/*">
+                            </div>
+                            <div id="image-preview-wrapper" style="display: none;" class="text-center mt-3 position-relative">
+                                <img id="image-preview" src="" class="upload-preview" alt="Preview">
+                                <button type="button" class="btn btn-outline-danger btn-sm mt-2 d-block mx-auto" id="btn-remove-image">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quill Editor -->
+                    <div class="mb-4">
+                        <label class="form-label">Content</label>
+                        <input type="hidden" id="hidden-content" name="content" value="" required>
+                        <div id="editor-container" style="min-height: 250px;"></div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-premium btn-sm py-1 px-4">
+                            Publish Article
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Profile Settings Tab -->
+        <div class="tab-pane fade" id="profile" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="p-4 border border-1 border-secondary-subtle rounded bg-white">
+                        <h3 class="mb-4 font-serif fs-4">Profile Details</h3>
+                        <form id="profileForm" action="/dashboard/profile" method="POST">
+                            <div class="mb-3">
+                                <label for="profileName" class="form-label">Full Name</label>
+                                <input type="text" id="profileName" name="name" class="form-control" value="<%= user.name %>" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="profileEmail" class="form-label">Email Address</label>
+                                <input type="email" id="profileEmail" name="email" class="form-control" value="<%= user.email %>" required>
+                            </div>
+                            <button type="submit" class="btn btn-premium btn-sm py-1 px-4">Update Details</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="p-4 border border-1 border-secondary-subtle rounded bg-white">
+                        <h3 class="mb-4 font-serif fs-4">Change Password</h3>
+                        <form id="passwordForm" action="/dashboard/password" method="POST">
+                            <div class="mb-3">
+                                <label for="currentPassword" class="form-label">Current Password</label>
+                                <input type="password" id="currentPassword" name="currentPassword" class="form-control" required minlength="6">
+                            </div>
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label">New Password</label>
+                                <input type="password" id="newPassword" name="newPassword" class="form-control" required minlength="6">
+                            </div>
+                            <button type="submit" class="btn btn-premium btn-sm py-1 px-4">Update Password</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quill.js Editor library -->
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+
+<!-- Simplified Server-Rendered Dashboard Javascript -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        let quill;
+        // Initialize Quill
+        if (document.getElementById('editor-container')) {
+            quill = new Quill('#editor-container', {
+                theme: 'snow',
+                placeholder: 'Draft your story content here...',
+                modules: {
+                    toolbar: [
+                        [{ 'header': [1, 2, 3, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        ['blockquote', 'code-block'],
+                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                        ['link', 'clean']
+                    ]
+                }
+            });
+        }
+
+        // Sync Quill editor content to hidden input right before submit
+        const postForm = document.getElementById('postForm');
+        if (postForm) {
+            postForm.addEventListener('submit', (e) => {
+                const contentInput = document.getElementById('hidden-content');
+                if (quill && contentInput) {
+                    contentInput.value = quill.root.innerHTML;
+                }
+            });
+        }
+
+        // Client-side image upload logic (handles uploading file and returning preview url)
+        const dropzone = document.getElementById('image-dropzone');
+        const fileInput = document.getElementById('image-file-input');
+        const hiddenImgInput = document.getElementById('postFeaturedImage');
+        const previewWrapper = document.getElementById('image-preview-wrapper');
+        const previewImg = document.getElementById('image-preview');
+        const btnRemove = document.getElementById('btn-remove-image');
+
+        if (dropzone && fileInput) {
+            dropzone.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', async () => {
+                const file = fileInput.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('image', file);
+
+                dropzone.innerHTML = `<i class="fa-solid fa-spinner fa-spin fs-3 text-muted mb-2"></i><p class="mb-0 fs-7 text-muted">Uploading...</p>`;
+
+                try {
+                    const token = localStorage.getItem('token');
+                    const response = await fetch('/api/upload', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: formData
+                    });
+                    const data = await response.json();
+
+                    if (response.ok && data.url) {
+                        hiddenImgInput.value = data.url;
+                        previewImg.src = data.url;
+                        previewWrapper.style.display = 'block';
+                        dropzone.style.display = 'none';
+                    } else {
+                        alert(data.message || 'Image upload failed.');
+                        resetDropzone();
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Network error uploading image.');
+                    resetDropzone();
+                }
+            });
+        }
+
+        if (btnRemove) {
+            btnRemove.addEventListener('click', () => {
+                resetDropzone();
+            });
+        }
+
+        function resetDropzone() {
+            if (hiddenImgInput) hiddenImgInput.value = '';
+            if (fileInput) fileInput.value = '';
+            if (previewWrapper) previewWrapper.style.display = 'none';
+            if (dropzone) {
+                dropzone.style.display = 'flex';
+                dropzone.innerHTML = `
+                    <i class="fa-regular fa-image fs-2 text-muted mb-2"></i>
+                    <p class="mb-0 fs-7 text-muted">Click to upload image</p>
+                `;
+            }
+        }
+    });
+</script>
+
+<%- include("../partials/_footer") %>

@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const Post = require('../models/postModel');
+const User = require('../models/userModel');
+const { verifyToken } = require('../utils/jwt');
 const paginate = require('../utils/pagination');
 
 // @desc    Create a new post
@@ -76,8 +78,23 @@ const getPostById = async (req, res) => {
     try {
         const { id } = req.params;
 
+        // Try extracting user optionally for EJS template compatibility
+        let user = req.user || null;
+        if (!user && req.cookies && req.cookies.token) {
+            try {
+                const decoded = verifyToken(req.cookies.token);
+                if (decoded) {
+                    user = await User.findById(decoded.id).select('-password');
+                }
+            } catch (e) {}
+        }
+        res.locals.user = user;
+
         const post = await Post.findById(id).populate('author', 'name email');
         if (!post) {
+            if (req.accepts('html', 'json') === 'html') {
+                return res.status(404).render('404', { title: 'Not Found', user });
+            }
             return res.status(404).json({
                 success: false,
                 message: 'Post not found',
@@ -88,12 +105,23 @@ const getPostById = async (req, res) => {
         post.views += 1;
         await post.save();
 
+        if (req.accepts('html', 'json') === 'html') {
+            return res.render('show', {
+                title: post.title,
+                post,
+                user
+            });
+        }
+
         res.status(200).json({
             success: true,
             data: post,
         });
     } catch (error) {
         console.error(error);
+        if (req.accepts('html', 'json') === 'html') {
+            return res.status(500).render('500', { title: 'Server Error', user: req.user || null });
+        }
         res.status(500).json({
             success: false,
             message: 'Server error',

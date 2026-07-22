@@ -7,21 +7,31 @@ const { generateToken } = require('../utils/jwt');
 // @access  Public
 const register = async (req, res) => {
     try {
-        const { name, email, password, role } = req.body;
+        const { username, name, email, password, role } = req.body;
+        
+        const finalEmail = email || (username && username.includes('@') ? username : `${username || 'user'}_${Date.now()}@example.com`);
+        const finalName = name || username || 'User';
+
+        if (!finalEmail || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide username/email and password',
+            });
+        }
 
         // Check if user already exists
-        const userExists = await User.findOne({ email });
+        const userExists = await User.findOne({ $or: [{ email: finalEmail }, { name: finalName }] });
         if (userExists) {
             return res.status(400).json({
                 success: false,
-                message: 'User already exists with this email',
+                message: 'User already exists',
             });
         }
 
         // Create user (password will be hashed automatically via pre-save hook)
         const user = await User.create({
-            name,
-            email,
+            name: finalName,
+            email: finalEmail,
             password,
             role: role || 'user', // Default to 'user' if not provided
         });
@@ -55,18 +65,19 @@ const register = async (req, res) => {
 // @access  Public
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { username, email, password } = req.body;
+        const lookup = email || username;
 
-        // Validate email & password exist
-        if (!email || !password) {
+        // Validate credentials exist
+        if (!lookup || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'Please provide email and password',
+                message: 'Please provide username/email and password',
             });
         }
 
         // Find user and explicitly select password (since we excluded it in schema)
-        const user = await User.findOne({ email }).select('+password');
+        const user = await User.findOne({ $or: [{ email: lookup }, { name: lookup }] }).select('+password');
         if (!user) {
             return res.status(401).json({
                 success: false,
